@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#4f46e5" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Simple Notes" />
+  <link rel="manifest" id="pwa-manifest-link" />
+  <link rel="apple-touch-icon" id="apple-touch-icon-link" />
+  <title>MY SIMPLE NOTES — আমার লেখা, আমার সংগ্রহ।</title>
+
+  <!-- Google Fonts: Hind Siliguri (Bengali) & Inter (English) with clean system fallbacks for offline use -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- html2canvas for reliable high-resolution JPG export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hind Siliguri"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base & Bengali Typography Optimization */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Hind Siliguri', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      letter-spacing: normal !important; /* Critical for proper Bengali conjuncts (যুক্তবর্ণ) */
+      overflow-x: hidden;
+    }
+
+    /* Rich Text Editor Styles */
+    #note-editor {
+      min-height: 320px;
+      outline: none;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      letter-spacing: normal !important;
+    }
+
+    #note-editor:empty:before {
+      content: attr(data-placeholder);
+      color: #9ca3af;
+      pointer-events: none;
+      display: block;
+    }
+
+    #note-editor p {
+      margin-bottom: 0.65em;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.7);
+    }
+
+    /* Print Stylesheet */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+        color: #000 !important;
+        background: #fff !important;
+      }
+    }
+
+    /* Smooth transitions */
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <!-- App Brand & Slogan -->
+      <div onclick="navigateToHome()" class="cursor-pointer flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
+            MY SIMPLE NOTES
+          </h1>
+          <p data-i18n="slogan" class="text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 font-medium truncate">
+            আমার লেখা, আমার সংগ্রহ।
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Install App Button (PWA) -->
+        <button id="header-install-btn" onclick="handleInstallAppClick()" title="Install App"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white shadow-sm shadow-indigo-500/20 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span id="header-install-text" data-i18n="installAppShort">অ্যাপ ইনস্টল</span>
+        </button>
+
+        <!-- Quick Language Toggle -->
+        <button id="quick-lang-btn" onclick="toggleLanguage()" title="Change Language"
+          class="px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          EN / বাং
+        </button>
+
+        <!-- Theme Toggle Button -->
+        <button onclick="toggleTheme()" title="Toggle Dark/Light Mode"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Toggle Theme">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="icon-moon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+
+        <!-- Settings Button -->
+        <button onclick="openSettingsModal()" title="Settings"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Settings">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+    <!-- ==================== VIEW 1: HOME SCREEN ==================== -->
+    <section id="home-view" class="fade-in space-y-6">
+      <!-- Top Action & Stats Banner -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-semibold mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
+            <span data-i18n="totalNotesLabel">মোট সংরক্ষিত নোট:</span>
+            <span id="notes-count" class="font-bold">0</span>
+          </div>
+          <h2 data-i18n="homeHeading" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+            আপনার সাম্প্রতিক নোটসমূহ
+          </h2>
+        </div>
+
+        <button onclick="createNewNote()"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold shadow-md shadow-indigo-500/20 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span data-i18n="newNoteBtn">নতুন নোট লিখুন</span>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input type="text" id="search-input" oninput="renderNotesList()"
+          data-i18n-placeholder="searchPlaceholder"
+          placeholder="নোটের শিরোনাম বা লেখা খুঁজুন..."
+          class="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition shadow-sm" />
+      </div>
+
+      <!-- Notes Grid -->
+      <div id="notes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Notes cards will be injected dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-14 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-50 dark:bg-slate-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <h3 data-i18n="emptyTitle" class="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">
+          কোনো নোট পাওয়া যায়নি
+        </h3>
+        <p data-i18n="emptySubtitle" class="text-sm text-slate-500 dark:text-slate-400 mb-5">
+          "নতুন নোট লিখুন" বাটনে ক্লিক করে আপনার প্রথম লেখা শুরু করুন।
+        </p>
+        <button onclick="createNewNote()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">
+          <span data-i18n="newNoteBtn">নতুন নোট লিখুন</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: NOTE EDITOR SCREEN ==================== -->
+    <section id="editor-view" class="hidden fade-in space-y-4">
+      <!-- Editor Top Bar: Back, Status, Primary Export/Save -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <button onclick="navigateToHome()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span data-i18n="backHome">হোম স্ক্রিন</span>
+        </button>
+
+        <!-- Auto-save Status & Date -->
+        <div class="flex items-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          <span id="autosave-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span data-i18n="savedStatus">সংরক্ষিত</span>
+          </span>
+          <span id="editor-timestamp" class="hidden sm:inline"></span>
+        </div>
+
+        <!-- Prominent JPG Download Preview Button -->
+        <button onclick="openJpgPreviewModal()"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span data-i18n="jpgDownloadBtn">JPG ডাউনলোড</span>
+        </button>
+      </div>
+
+      <!-- Formatting & Action Toolbar (Responsive Wrapping, Zero Overflow) -->
+      <div class="bg-white dark:bg-slate-900 p-2.5 sm:p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+        <!-- Row 1: Text Styling Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- Bold, Italic, Underline -->
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button type="button" onclick="execFormat('bold')" title="Bold"
+              class="w-9 h-9 rounded-lg hover:bg-white dark:hover:bg-slate-700 font-bold text-slate-800 dark:text-slate-100 transition flex items-center justify-center">
+              B
+            </button>
+            <button type="button" onclick="execFormat('italic')" title="Italic"
+              class="w-9 h-9 rounded-lg hover:bg-white dark:hover:bg-slate-700 italic font-serif text-slate-800 dark:text-slate-100 transition flex items-center justify-center">
+              I
+            </button>
+            <button type="button" onclick="execFormat('underline')" title="Underline"
+              class="w-9 h-9 rounded-lg hover:bg-white dark:hover:bg-slate-700 underline text-slate-800 dark:text-slate-100 transition flex items-center justify-center">
+              U
+            </button>
+          </div>
+
+          <!-- Alignment: Left, Center, Right -->
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button type="button" onclick="execFormat('justifyLeft')" title="Align Left"
+              class="w-9 h-9 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14"/></svg>
+            </button>
+            <button type="button" onclick="execFormat('justifyCenter')" title="Align Center"
+              class="w-9 h-9 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10M5 18h14"/></svg>
+            </button>
+            <button type="button" onclick="execFormat('justifyRight')" title="Align Right"
+              class="w-9 h-9 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M10 12h10M6 18h14"/></svg>
+            </button>
+          </div>
+
+          <!-- Font Size Selector -->
+          <div class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="fontSizeLabel">সাইজ:</span>
+            <select id="editor-font-size" onchange="changeEditorFontSize(this.value)"
+              class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
+              <option value="15px" class="dark:bg-slate-800">ছোট (15px)</option>
+              <option value="18px" selected class="dark:bg-slate-800">মাঝারি (18px)</option>
+              <option value="21px" class="dark:bg-slate-800">বড় (21px)</option>
+              <option value="25px" class="dark:bg-slate-800">অনেক বড় (25px)</option>
+            </select>
+          </div>
+
+          <!-- Line Spacing Selector -->
+          <div class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="lineSpacingLabel">লাইন স্পেস:</span>
+            <select id="editor-line-height" onchange="changeEditorLineHeight(this.value)"
+              class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
+              <option value="1.4" class="dark:bg-slate-800">1.4</option>
+              <option value="1.7" selected class="dark:bg-slate-800">1.7</option>
+              <option value="2.0" class="dark:bg-slate-800">2.0</option>
+              <option value="2.4" class="dark:bg-slate-800">2.4</option>
+            </select>
+          </div>
+
+          <!-- Text Color Picker -->
+          <label class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl cursor-pointer" title="Text Color">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="colorLabel">রং:</span>
+            <input type="color" id="text-color-picker" value="#1e293b" onchange="changeTextColor(this.value)"
+              class="w-6 h-6 rounded border-0 bg-transparent cursor-pointer p-0" />
+          </label>
+        </div>
+
+        <!-- Row 2: Utility Action Buttons (Save, Copy All, Print, Clear) -->
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+          <button type="button" onclick="manualSaveNote()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span data-i18n="saveBtn">Save Note</span>
+          </button>
+
+          <button type="button" onclick="copyAllText()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span data-i18n="copyAllBtn">Copy All</span>
+          </button>
+
+          <button type="button" onclick="printCurrentNote()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <span data-i18n="printBtn">Print</span>
+          </button>
+
+          <button type="button" onclick="confirmClearEditor()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-semibold transition ml-auto">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <span data-i18n="clearBtn">Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Writing Canvas Area -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-7 space-y-4">
+        <!-- Note Title Input -->
+        <input type="text" id="note-title-input" oninput="handleEditorInput()"
+          data-i18n-placeholder="titlePlaceholder"
+          placeholder="নোটের শিরোনাম লিখুন..."
+          class="w-full text-xl sm:text-3xl font-bold bg-transparent border-b border-slate-200 dark:border-slate-800 pb-3 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition" />
+
+        <!-- Rich Text Contenteditable Body -->
+        <div id="note-editor" contenteditable="true" oninput="handleEditorInput()"
+          data-i18n-placeholder="bodyPlaceholder"
+          data-placeholder="এখানে আপনার লেখা শুরু করুন (বাংলা বা ইংরেজি)..."
+          style="font-size: 18px; line-height: 1.7;"
+          class="w-full text-slate-800 dark:text-slate-100 leading-relaxed"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 px-4 text-center text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+    <p>
+      Developed by <span class="font-semibold text-slate-900 dark:text-slate-200">Salman Farshi</span>
+      <span class="mx-1.5">|</span>
+      Website: <a href="https://salmanfarshi1630.github.io/" target="_blank" rel="noopener noreferrer"
+        class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium break-all">
+        https://salmanfarshi1630.github.io/
+      </a>
+    </p>
+  </footer>
+
+  <!-- ==================== JPG PREVIEW & DOWNLOAD MODAL ==================== -->
+  <div id="jpg-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <h3 data-i18n="jpgPreviewTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+          JPG ইমেজ প্রিভিউ ও ডাউনলোড
+        </h3>
+        <button onclick="closeJpgPreviewModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Background Theme Selector Bar -->
+      <div class="px-4 sm:px-6 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <span data-i18n="chooseBgLabel" class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+          ব্যাকগ্রাউন্ড কালার নির্বাচন করুন:
+        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="setJpgTheme('white')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-800 shadow-sm hover:ring-2 ring-indigo-500">
+            Clean White
+          </button>
+          <button type="button" onclick="setJpgTheme('cream')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 bg-[#fdf8ee] text-amber-950 shadow-sm hover:ring-2 ring-indigo-500">
+            Warm Paper
+          </button>
+          <button type="button" onclick="setJpgTheme('sky')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-300 bg-[#f0f7ff] text-sky-950 shadow-sm hover:ring-2 ring-indigo-500">
+            Soft Sky
+          </button>
+          <button type="button" onclick="setJpgTheme('mint')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-emerald-300 bg-[#f0fdf4] text-emerald-950 shadow-sm hover:ring-2 ring-indigo-500">
+            Fresh Mint
+          </button>
+          <button type="button" onclick="setJpgTheme('dark')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-900 text-slate-100 shadow-sm hover:ring-2 ring-indigo-500">
+            Dark Slate
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Preview Viewport -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200/70 dark:bg-slate-950 flex justify-center">
+        <!-- Live Rendered Preview Container -->
+        <div id="jpg-preview-wrapper" class="w-full max-w-[680px] shadow-xl rounded-xl overflow-hidden transition-all">
+          <!-- Preview card content dynamically synced -->
+          <div id="jpg-live-card" class="p-7 sm:p-10 bg-white text-slate-900" style="letter-spacing: normal;">
+            <div class="border-b border-current/15 pb-4 mb-5">
+              <h2 id="preview-card-title" class="text-2xl sm:text-3xl font-bold leading-snug break-words"></h2>
+              <p id="preview-card-date" class="text-xs opacity-65 mt-1.5"></p>
+            </div>
+            <div id="preview-card-body" class="break-words leading-relaxed"></div>
+            <div class="mt-8 pt-4 border-t border-current/10 flex items-center justify-between text-[11px] opacity-60">
+              <span>MY SIMPLE NOTES — আমার লেখা, আমার সংগ্রহ।</span>
+              <span>Developed by Salman Farshi</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="px-4 sm:px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3 bg-white dark:bg-slate-900">
+        <button onclick="closeJpgPreviewModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition">
+          <span data-i18n="cancelBtn">বাতিল</span>
+        </button>
+        <button id="confirm-download-jpg-btn" onclick="executeJpgDownload()"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span data-i18n="downloadNowBtn">JPG ডাউনলোড করুন</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 data-i18n="settingsTitle" class="text-lg font-bold text-slate-900 dark:text-white">সেটিংস (Settings)</h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5 text-sm">
+        <!-- Theme Setting -->
+        <div class="flex items-center justify-between">
+          <div>
+            <p data-i18n="themeSettingLabel" class="font-semibold text-slate-800 dark:text-slate-100">ডার্ক / লাইট মোড</p>
+            <p data-i18n="themeSettingDesc" class="text-xs text-slate-500">অ্যাপের থিম পরিবর্তন করুন</p>
+          </div>
+          <button onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-slate-800 dark:text-slate-100">
+            <span id="settings-theme-text">Light / Dark</span>
+          </button>
+        </div>
+
+        <!-- Language Setting -->
+        <div class="flex items-center justify-between">
+          <div>
+            <p data-i18n="langSettingLabel" class="font-semibold text-slate-800 dark:text-slate-100">অ্যাপের ভাষা (Language)</p>
+            <p data-i18n="langSettingDesc" class="text-xs text-slate-500">বাংলা বা English নির্বাচন করুন</p>
+          </div>
+          <select id="settings-lang-select" onchange="setLanguage(this.value)"
+            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-slate-800 dark:text-slate-100 focus:outline-none">
+            <option value="bn">বাংলা</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <!-- Default Font Size -->
+        <div class="flex items-center justify-between">
+          <div>
+            <p data-i18n="defaultFontLabel" class="font-semibold text-slate-800 dark:text-slate-100">ডিফল্ট লেখার সাইজ</p>
+            <p data-i18n="defaultFontDesc" class="text-xs text-slate-500">নতুন নোটের ফন্ট সাইজ</p>
+          </div>
+          <select id="settings-default-font" onchange="updateDefaultFontSize(this.value)"
+            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-slate-800 dark:text-slate-100 focus:outline-none">
+            <option value="15px">15px (Small)</option>
+            <option value="18px">18px (Medium)</option>
+            <option value="21px">21px (Large)</option>
+            <option value="25px">25px (XL)</option>
+          </select>
+        </div>
+
+        <!-- Default JPG Background -->
+        <div class="flex items-center justify-between">
+          <div>
+            <p data-i18n="defaultJpgBgLabel" class="font-semibold text-slate-800 dark:text-slate-100">JPG ব্যাকগ্রাউন্ড থিম</p>
+            <p data-i18n="defaultJpgBgDesc" class="text-xs text-slate-500">ডাউনলোড ছবির ডিফল্ট রং</p>
+          </div>
+          <select id="settings-jpg-bg" onchange="setJpgTheme(this.value)"
+            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-slate-800 dark:text-slate-100 focus:outline-none">
+            <option value="white">Clean White</option>
+            <option value="cream">Warm Paper</option>
+            <option value="sky">Soft Sky</option>
+            <option value="mint">Fresh Mint</option>
+            <option value="dark">Dark Slate</option>
+          </select>
+        </div>
+
+        <!-- Install App Section inside Settings -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p data-i18n="installSettingLabel" class="font-semibold text-slate-800 dark:text-slate-100">অ্যাপ ইনস্টল / ডাউনলোড</p>
+              <p data-i18n="installSettingDesc" class="text-xs text-slate-500">মোবাইল বা কম্পিউটারে অ্যাপ হিসেবে সেভ করুন</p>
+            </div>
+            <button onclick="closeSettingsModal(); handleInstallAppClick();"
+              class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition shrink-0">
+              <span data-i18n="installAppBtn">Install App</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Danger Zone: Reset All Data -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button onclick="confirmResetAllData()"
+            class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 font-semibold transition">
+            <span data-i18n="resetDataBtn">সব সংরক্ষিত ডেটা মুছে ফেলুন</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APP INSTALL / PWA DOWNLOAD MODAL ==================== -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl overflow-hidden fade-in">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-sm shadow">
+            MSN
+          </div>
+          <div>
+            <h3 data-i18n="installModalTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
+              MY SIMPLE NOTES ইনস্টল করুন
+            </h3>
+            <p data-i18n="slogan" class="text-xs text-indigo-600 dark:text-indigo-400 font-medium">আমার লেখা, আমার সংগ্রহ।</p>
+          </div>
+        </div>
+        <button onclick="closeInstallModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <!-- Direct Native Install Button (Shown when beforeinstallprompt is captured) -->
+        <div id="native-install-box" class="hidden p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 space-y-2.5 text-center">
+          <p data-i18n="nativeInstallReady" class="text-xs sm:text-sm font-medium text-indigo-900 dark:text-indigo-200">
+            আপনার ডিভাইসে ১-ক্লিকে সরাসরি অ্যাপটি ইনস্টল করার জন্য প্রস্তুত!
+          </p>
+          <button onclick="triggerNativeInstallPrompt()"
+            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span data-i18n="installNowBtn">এখনই ইনস্টল করুন (Install App)</span>
+          </button>
+        </div>
+
+        <!-- Step-by-Step Browser Guide -->
+        <div class="space-y-2.5">
+          <p data-i18n="installGuideHeading" class="font-bold text-slate-800 dark:text-slate-100">
+            হোম স্ক্রিনে অ্যাপ হিসেবে যুক্ত করার নিয়ম:
+          </p>
+
+          <!-- Android Chrome -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
+            <p class="font-bold text-xs text-emerald-600 dark:text-emerald-400">Android (Chrome Browser):</p>
+            <p data-i18n="guideAndroid" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              উপরে ডানপাশের <strong>⋮ (Three Dots)</strong> মেনুতে ক্লিক করুন → <strong>"Install app"</strong> বা <strong>"Add to Home screen"</strong> নির্বাচন করুন।
+            </p>
+          </div>
+
+          <!-- iOS Safari -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
+            <p class="font-bold text-xs text-sky-600 dark:text-sky-400">iPhone / iPad (Safari Browser):</p>
+            <p data-i18n="guideIos" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              নিচের <strong>Share (⍐)</strong> আইকনে ট্যাপ করুন → নিচে স্ক্রল করে <strong>"Add to Home Screen"</strong>-এ ক্লিক করুন।
+            </p>
+          </div>
+
+          <!-- Desktop Chrome / Edge -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
+            <p class="font-bold text-xs text-indigo-600 dark:text-indigo-400">Computer / Laptop (Chrome / Edge):</p>
+            <p data-i18n="guideDesktop" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              ব্রাউজারের অ্যাড্রেস বারের ডানদিকে থাকা <strong>Install (⊕)</strong> আইকনে ক্লিক করে ইনস্টল করুন।
+            </p>
+          </div>
+        </div>
+
+        <!-- Direct Offline Single-File HTML App Download Option -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <p data-i18n="offlineFileDesc" class="text-xs text-slate-500 dark:text-slate-400">
+            অথবা সম্পূর্ণ অফলাইন অ্যাপ ফাইলটি সরাসরি আপনার ডিভাইসে ডাউনলোড করে রাখুন (ইন্টারনেট ছাড়াই চলবে):
+          </p>
+          <button onclick="downloadStandaloneHtmlApp()"
+            class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span data-i18n="downloadHtmlAppBtn">Download Offline App (.html)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRMATION DIALOG ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm p-5 shadow-2xl fade-in space-y-4">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">নিশ্চিত করুন</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button onclick="closeConfirmModal()"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold">
+          <span data-i18n="cancelBtn">বাতিল</span>
+        </button>
+        <button id="confirm-yes-btn"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+          <span data-i18n="confirmYesBtn">হ্যাঁ, মুছুন</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OFF-SCREEN HIGH-RES JPG RENDER STAGE ==================== -->
+  <!-- Fixed 820px width with auto height ensures zero text clipping and crisp Bengali Unicode rendering -->
+  <div id="offscreen-export-stage" style="position: fixed; left: -9999px; top: 0; width: 820px; z-index: -1; pointer-events: none;">
+    <div id="export-render-box" style="width: 820px; padding: 56px 60px; background-color: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', 'Inter', sans-serif; letter-spacing: normal;">
+      <div id="export-header-border" style="border-bottom: 2px solid rgba(15, 23, 42, 0.12); padding-bottom: 18px; margin-bottom: 26px;">
+        <h1 id="export-title" style="font-size: 32px; font-weight: 700; line-height: 1.35; margin: 0 0 8px 0; word-break: break-word; letter-spacing: normal;"></h1>
+        <div id="export-meta" style="font-size: 14px; opacity: 0.7; font-weight: 500;"></div>
+      </div>
+      <div id="export-body" style="font-size: 20px; line-height: 1.75; word-break: break-word; letter-spacing: normal;"></div>
+      <div id="export-footer-border" style="margin-top: 44px; padding-top: 16px; border-top: 1px solid rgba(15, 23, 42, 0.12); display: flex; justify-content: space-between; align-items: center; font-size: 13px; opacity: 0.65;">
+        <span>MY SIMPLE NOTES — আমার লেখা, আমার সংগ্রহ।</span>
+        <span>Developed by Salman Farshi</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HIDDEN PRINT CONTAINER ==================== -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold shadow-xl transition-all">
+    <span id="toast-message"></span>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC (JAVASCRIPT) ==================== -->
+  <script>
+    // ==================== STATE & STORAGE KEYS ====================
+    const STORAGE_KEY_NOTES = 'my_simple_notes_data_v1';
+    const STORAGE_KEY_SETTINGS = 'my_simple_notes_settings_v1';
+
+    let notes = [];
+    let currentNoteId = null;
+    let autosaveTimer = null;
+
+    let settings = {
+      theme: 'light',
+      lang: 'bn',
+      defaultFontSize: '18px',
+      jpgTheme: 'white'
+    };
+
+    // JPG Theme Palettes
+    const JPG_THEMES = {
+      white: { bg: '#ffffff', text: '#0f172a', border: 'rgba(15, 23, 42, 0.12)' },
+      cream: { bg: '#fdf8ee', text: '#292524', border: 'rgba(41, 37, 36, 0.14)' },
+      sky:   { bg: '#f0f7ff', text: '#0c4a6e', border: 'rgba(12, 74, 110, 0.14)' },
+      mint:  { bg: '#f0fdf4', text: '#064e3b', border: 'rgba(6, 78, 59, 0.14)' },
+      dark:  { bg: '#0f172a', text: '#f8fafc', border: 'rgba(248, 250, 252, 0.15)' }
+    };
+
+    // Bilingual Dictionary (Bengali & English)
+    const I18N = {
+      bn: {
+        slogan: 'আমার লেখা, আমার সংগ্রহ।',
+        totalNotesLabel: 'মোট সংরক্ষিত নোট:',
+        homeHeading: 'আপনার সাম্প্রতিক নোটসমূহ',
+        newNoteBtn: 'নতুন নোট লিখুন',
+        searchPlaceholder: 'নোটের শিরোনাম বা লেখা খুঁজুন...',
+        emptyTitle: 'কোনো নোট পাওয়া যায়নি',
+        emptySubtitle: '"নতুন নোট লিখুন" বাটনে ক্লিক করে আপনার প্রথম লেখা শুরু করুন।',
+        backHome: 'হোম স্ক্রিন',
+        savedStatus: 'সংরক্ষিত',
+        savingStatus: 'সংরক্ষণ হচ্ছে...',
+        jpgDownloadBtn: 'JPG ডাউনলোড',
+        fontSizeLabel: 'সাইজ:',
+        lineSpacingLabel: 'লাইন স্পেস:',
+        colorLabel: 'রং:',
+        saveBtn: 'Save Note',
+        copyAllBtn: 'Copy All',
+        printBtn: 'Print',
+        clearBtn: 'Clear',
+        titlePlaceholder: 'নোটের শিরোনাম লিখুন...',
+        bodyPlaceholder: 'এখানে আপনার লেখা শুরু করুন (বাংলা বা ইংরেজি)...',
+        jpgPreviewTitle: 'JPG ইমেজ প্রিভিউ ও ডাউনলোড',
+        chooseBgLabel: 'ব্যাকগ্রাউন্ড কালার নির্বাচন করুন:',
+        cancelBtn: 'বাতিল',
+        downloadNowBtn: 'JPG ডাউনলোড করুন',
+        settingsTitle: 'সেটিংস (Settings)',
+        themeSettingLabel: 'ডার্ক / লাইট মোড',
+        themeSettingDesc: 'অ্যাপের থিম পরিবর্তন করুন',
+        langSettingLabel: 'অ্যাপের ভাষা (Language)',
+        langSettingDesc: 'বাংলা বা English নির্বাচন করুন',
+        defaultFontLabel: 'ডিফল্ট লেখার সাইজ',
+        defaultFontDesc: 'নতুন নোটের ফন্ট সাইজ',
+        defaultJpgBgLabel: 'JPG ব্যাকগ্রাউন্ড থিম',
+        defaultJpgBgDesc: 'ডাউনলোড ছবির ডিফল্ট রং',
+        resetDataBtn: 'সব সংরক্ষিত ডেটা মুছে ফেলুন',
+        installAppShort: 'অ্যাপ ইনস্টল',
+        appInstalledBadge: 'ইনস্টলড ✓',
+        installSettingLabel: 'অ্যাপ ইনস্টল / ডাউনলোড',
+        installSettingDesc: 'মোবাইল বা কম্পিউটারে অ্যাপ হিসেবে সেভ করুন',
+        installAppBtn: 'Install App',
+        installModalTitle: 'MY SIMPLE NOTES ইনস্টল করুন',
+        nativeInstallReady: 'আপনার ডিভাইসে ১-ক্লিকে সরাসরি অ্যাপটি ইনস্টল করার জন্য প্রস্তুত!',
+        installNowBtn: 'এখনই ইনস্টল করুন (Install App)',
+        installGuideHeading: 'হোম স্ক্রিনে অ্যাপ হিসেবে যুক্ত করার নিয়ম:',
+        guideAndroid: 'উপরে ডানপাশের ⋮ (Three Dots) মেনুতে ক্লিক করুন → "Install app" বা "Add to Home screen" নির্বাচন করুন।',
+        guideIos: 'নিচের Share (⍐) আইকনে ট্যাপ করুন → নিচে স্ক্রল করে "Add to Home Screen"-এ ক্লিক করুন।',
+        guideDesktop: 'ব্রাউজারের অ্যাড্রেস বারের ডানদিকে থাকা Install (⊕) আইকনে ক্লিক করে ইনস্টল করুন।',
+        offlineFileDesc: 'অথবা সম্পূর্ণ অফলাইন অ্যাপ ফাইলটি সরাসরি আপনার ডিভাইসে ডাউনলোড করে রাখুন (ইন্টারনেট ছাড়াই চলবে):',
+        downloadHtmlAppBtn: 'Download Offline App (.html)',
+        toastAppInstalled: 'MY SIMPLE NOTES সফলভাবে অ্যাপ হিসেবে ইনস্টল হয়েছে!',
+        toastOfflineDownloaded: 'অফলাইন অ্যাপ ফাইল (.html) ডাউনলোড হয়েছে!',
+        confirmYesBtn: 'হ্যাঁ, নিশ্চিত',
+        editBtn: 'সম্পাদনা',
+        deleteBtn: 'মুছুন',
+        untitledNote: 'শিরোনামহীন নোট',
+        toastSaved: 'নোট সফলভাবে সংরক্ষিত হয়েছে!',
+        toastCopied: 'সম্পূর্ণ লেখা কপি করা হয়েছে!',
+        toastCleared: 'এডিটরের লেখা মুছে ফেলা হয়েছে।',
+        toastDeleted: 'নোটটি মুছে ফেলা হয়েছে।',
+        toastJpgDownloaded: 'JPG ইমেজ ডাউনলোড সম্পন্ন হয়েছে!',
+        toastEmptyExport: 'ডাউনলোড করার জন্য অনুগ্রহ করে কিছু লিখুন।',
+        confirmDeleteTitle: 'নোট মুছে ফেলবেন?',
+        confirmDeleteMsg: 'আপনি কি নিশ্চিতভাবে এই নোটটি স্থায়ীভাবে মুছে ফেলতে চান?',
+        confirmClearTitle: 'সব লেখা মুছে ফেলবেন?',
+        confirmClearMsg: 'বর্তমান নোটের শিরোনাম ও লেখা মুছে ফেলা হবে।',
+        confirmResetTitle: 'সব ডেটা মুছে ফেলবেন?',
+        confirmResetMsg: 'আপনার সংরক্ষিত সব নোট এবং সেটিংস চিরতরে মুছে যাবে!'
+      },
+      en: {
+        slogan: 'আমার লেখা, আমার সংগ্রহ।',
+        totalNotesLabel: 'Total Saved Notes:',
+        homeHeading: 'Your Recent Notes',
+        newNoteBtn: 'Write New Note',
+        searchPlaceholder: 'Search notes by title or content...',
+        emptyTitle: 'No notes found',
+        emptySubtitle: 'Click "Write New Note" to start creating your collection.',
+        backHome: 'Home Screen',
+        savedStatus: 'Saved',
+        savingStatus: 'Saving...',
+        jpgDownloadBtn: 'JPG Download',
+        fontSizeLabel: 'Size:',
+        lineSpacingLabel: 'Line Space:',
+        colorLabel: 'Color:',
+        saveBtn: 'Save Note',
+        copyAllBtn: 'Copy All',
+        printBtn: 'Print',
+        clearBtn: 'Clear',
+        titlePlaceholder: 'Enter note title...',
+        bodyPlaceholder: 'Start writing your note here (Bengali or English)...',
+        jpgPreviewTitle: 'JPG Image Preview & Download',
+        chooseBgLabel: 'Choose Background Theme:',
+        cancelBtn: 'Cancel',
+        downloadNowBtn: 'Download JPG',
+        settingsTitle: 'Settings',
+        themeSettingLabel: 'Dark / Light Mode',
+        themeSettingDesc: 'Switch application appearance',
+        langSettingLabel: 'App Language',
+        langSettingDesc: 'Choose বাংলা or English',
+        defaultFontLabel: 'Default Font Size',
+        defaultFontDesc: 'Font size for new notes',
+        defaultJpgBgLabel: 'JPG Background Theme',
+        defaultJpgBgDesc: 'Default background for JPG export',
+        resetDataBtn: 'Clear All Saved Data',
+        installAppShort: 'Install App',
+        appInstalledBadge: 'Installed ✓',
+        installSettingLabel: 'Install / Download App',
+        installSettingDesc: 'Save as an app on mobile or desktop',
+        installAppBtn: 'Install App',
+        installModalTitle: 'Install MY SIMPLE NOTES',
+        nativeInstallReady: 'Ready for 1-click native app installation on your device!',
+        installNowBtn: 'Install App Now',
+        installGuideHeading: 'How to Add to Home Screen / Install:',
+        guideAndroid: 'Tap the ⋮ (Three Dots) menu at top-right → Select "Install app" or "Add to Home screen".',
+        guideIos: 'Tap the Share (⍐) icon at the bottom → Scroll down and tap "Add to Home Screen".',
+        guideDesktop: 'Click the Install (⊕) icon on the right side of your browser address bar.',
+        offlineFileDesc: 'Or download the standalone offline app file directly to your device (works 100% offline):',
+        downloadHtmlAppBtn: 'Download Offline App (.html)',
+        toastAppInstalled: 'MY SIMPLE NOTES has been installed as an app!',
+        toastOfflineDownloaded: 'Offline app file (.html) downloaded!',
+        confirmYesBtn: 'Yes, Confirm',
+        editBtn: 'Edit',
+        deleteBtn: 'Delete',
+        untitledNote: 'Untitled Note',
+        toastSaved: 'Note saved successfully!',
+        toastCopied: 'All text copied to clipboard!',
+        toastCleared: 'Editor content cleared.',
+        toastDeleted: 'Note deleted.',
+        toastJpgDownloaded: 'JPG image downloaded successfully!',
+        toastEmptyExport: 'Please write something before downloading JPG.',
+        confirmDeleteTitle: 'Delete Note?',
+        confirmDeleteMsg: 'Are you sure you want to permanently delete this note?',
+        confirmClearTitle: 'Clear Editor?',
+        confirmClearMsg: 'This will clear the current title and note body.',
+        confirmResetTitle: 'Erase All Data?',
+        confirmResetMsg: 'All your saved notes and preferences will be permanently deleted!'
+      }
+    };
+
+    // ==================== PWA MANIFEST, ICONS & SERVICE WORKER ====================
+    let deferredInstallPrompt = null;
+    let isAppInstalled = false;
+
+    function generateAppIconDataUrl(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Rounded Gradient Background
+      const radius = size * 0.22;
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#4f46e5');
+      grad.addColorStop(1, '#7c3aed');
+
+      ctx.beginPath();
+      ctx.moveTo(radius, 0);
+      ctx.lineTo(size - radius, 0);
+      ctx.quadraticCurveTo(size, 0, size, radius);
+      ctx.lineTo(size, size - radius);
+      ctx.quadraticCurveTo(size, size, size - radius, size);
+      ctx.lineTo(radius, size);
+      ctx.quadraticCurveTo(0, size, 0, size - radius);
+      ctx.lineTo(0, radius);
+      ctx.quadraticCurveTo(0, 0, radius, 0);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // White Notebook Card Shape
+      const pad = size * 0.22;
+      const cardW = size - pad * 2;
+      const cardH = size - pad * 2;
+      const cardR = size * 0.08;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(pad, pad, cardW, cardH, cardR) : ctx.fillRect(pad, pad, cardW, cardH);
+      ctx.fill();
+
+      // Accent Lines & 'MSN' Text
+      ctx.fillStyle = '#4f46e5';
+      ctx.font = `bold ${Math.round(size * 0.21)}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('MSN', size / 2, size * 0.48);
+
+      // Decorative Note Line
+      ctx.fillStyle = '#a5b4fc';
+      ctx.fillRect(size * 0.32, size * 0.64, size * 0.36, size * 0.045);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function initPwaCapabilities() {
+      try {
+        const icon192 = generateAppIconDataUrl(192);
+        const icon512 = generateAppIconDataUrl(512);
+
+        // Set Apple Touch Icon
+        const appleIconLink = document.getElementById('apple-touch-icon-link');
+        if (appleIconLink) appleIconLink.href = icon192;
+
+        // Build Dynamic Web App Manifest
+        const manifestObj = {
+          name: 'MY SIMPLE NOTES',
+          short_name: 'Simple Notes',
+          description: 'আমার লেখা, আমার সংগ্রহ।',
+          start_url: window.location.href,
+          scope: './',
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#f8fafc',
+          theme_color: '#4f46e5',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (manifestLink) manifestLink.href = manifestUrl;
+
+        // Register Inline Service Worker for Offline Caching & Install Eligibility
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'my-simple-notes-cache-v1';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(clients.claim());
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                caches.match(event.request).then((cached) => {
+                  return cached || fetch(event.request).then((response) => {
+                    const clone = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+                    return response;
+                  }).catch(() => cached);
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {
+            // Gracefully ignore in sandboxed iframes where blob SW scope is restricted
+          });
+        }
+      } catch (err) {
+        console.warn('PWA setup notice:', err);
+      }
+
+      // Check if already running in standalone installed mode
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        markAsInstalled();
+      }
+    }
+
+    // Listen for browser's native install prompt event
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const nativeBox = document.getElementById('native-install-box');
+      if (nativeBox) nativeBox.classList.remove('hidden');
+    });
+
+    // Listen for successful app installation
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      markAsInstalled();
+      closeInstallModal();
+      showToast(t('toastAppInstalled'));
+    });
+
+    function markAsInstalled() {
+      isAppInstalled = true;
+      const headerBtn = document.getElementById('header-install-btn');
+      const headerText = document.getElementById('header-install-text');
+      if (headerBtn && headerText) {
+        headerBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+        headerBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+        headerText.setAttribute('data-i18n', 'appInstalledBadge');
+        headerText.textContent = t('appInstalledBadge');
+      }
+    }
+
+    async function handleInstallAppClick() {
+      if (deferredInstallPrompt) {
+        await triggerNativeInstallPrompt();
+      } else {
+        openInstallModal();
+      }
+    }
+
+    async function triggerNativeInstallPrompt() {
+      if (!deferredInstallPrompt) {
+        openInstallModal();
+        return;
+      }
+      try {
+        deferredInstallPrompt.prompt();
+        const choiceResult = await deferredInstallPrompt.userChoice;
+        if (choiceResult.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          closeInstallModal();
+        }
+      } catch (err) {
+        console.error('Install prompt error:', err);
+        openInstallModal();
+      }
+    }
+
+    function openInstallModal() {
+      const nativeBox = document.getElementById('native-install-box');
+      if (nativeBox) {
+        if (deferredInstallPrompt) {
+          nativeBox.classList.remove('hidden');
+        } else {
+          nativeBox.classList.add('hidden');
+        }
+      }
+      document.getElementById('install-modal').classList.remove('hidden');
+    }
+
+    function closeInstallModal() {
+      document.getElementById('install-modal').classList.add('hidden');
+    }
+
+    function downloadStandaloneHtmlApp() {
+      try {
+        // Clone current document cleanly without transient modal/toast states
+        const docClone = document.documentElement.cloneNode(true);
+        const modalsToHide = ['install-modal', 'settings-modal', 'jpg-modal', 'confirm-modal', 'toast', 'print-area'];
+        modalsToHide.forEach(id => {
+          const el = docClone.querySelector('#' + id);
+          if (el) el.classList.add('hidden');
+        });
+
+        const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'MY-SIMPLE-NOTES-App.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        showToast(t('toastOfflineDownloaded'));
+      } catch (err) {
+        console.error('Offline HTML download error:', err);
+      }
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      initPwaCapabilities();
+      loadSettings();
+      loadNotes();
+      applyTheme();
+      applyLanguage();
+      renderNotesList();
+    });
+
+    function loadSettings() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (saved) {
+          settings = { ...settings, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.error('Failed to load settings:', e);
+      }
+      document.getElementById('settings-lang-select').value = settings.lang;
+      document.getElementById('settings-default-font').value = settings.defaultFontSize;
+      document.getElementById('settings-jpg-bg').value = settings.jpgTheme;
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+      } catch (e) {
+        console.error('Failed to save settings:', e);
+      }
+    }
+
+    function loadNotes() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_NOTES);
+        if (saved) {
+          notes = JSON.parse(saved);
+        } else {
+          // Provide 1 clean welcome sample note on first launch
+          notes = [
+            {
+              id: 'welcome-note-1',
+              title: 'MY SIMPLE NOTES-এ স্বাগতম!',
+              content: '<p>এটি আপনার ব্যক্তিগত ও আধুনিক নোট লেখার অ্যাপ। এখানে আপনি বাংলা ও ইংরেজি উভয় ভাষায় স্বাচ্ছন্দ্যে লিখতে পারবেন।</p><p><strong>বিশেষ সুবিধাসমূহ:</strong></p><p>• লেখা স্বয়ংক্রিয়ভাবে (Auto Save) ব্রাউজারে সংরক্ষিত থাকে।<br>• উপরে থাকা <strong>JPG ডাউনলোড</strong> বাটনে ক্লিক করে সম্পূর্ণ লেখাটি সুন্দর ছবি হিসেবে সেভ করতে পারবেন।<br>• ডার্ক মোড ও লাইট মোড ব্যবহারের সুবিধা।</p>',
+              fontSize: '18px',
+              lineHeight: '1.7',
+              updatedAt: new Date().toISOString()
+            }
+          ];
+          persistNotes();
+        }
+      } catch (e) {
+        console.error('Failed to load notes:', e);
+        notes = [];
+      }
+    }
+
+    function persistNotes() {
+      try {
+        localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(notes));
+      } catch (e) {
+        console.error('Failed to persist notes:', e);
+      }
+    }
+
+    // ==================== THEME & LANGUAGE ====================
+    function applyTheme() {
+      const htmlEl = document.documentElement;
+      if (settings.theme === 'dark') {
+        htmlEl.classList.add('dark');
+        document.getElementById('settings-theme-text').textContent = 'Dark Mode';
+      } else {
+        htmlEl.classList.remove('dark');
+        document.getElementById('settings-theme-text').textContent = 'Light Mode';
+      }
+    }
+
+    function toggleTheme() {
+      settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+      saveSettings();
+      applyTheme();
+    }
+
+    function setLanguage(lang) {
+      settings.lang = lang;
+      saveSettings();
+      applyLanguage();
+      renderNotesList();
+    }
+
+    function toggleLanguage() {
+      setLanguage(settings.lang === 'bn' ? 'en' : 'bn');
+    }
+
+    function applyLanguage() {
+      const dict = I18N[settings.lang] || I18N.bn;
+      document.getElementById('settings-lang-select').value = settings.lang;
+      document.getElementById('quick-lang-btn').textContent = settings.lang === 'bn' ? 'English' : 'বাংলা';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (dict[key]) {
+          if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+            el.placeholder = dict[key];
+          } else {
+            el.setAttribute('data-placeholder', dict[key]);
+          }
+        }
+      });
+    }
+
+    function t(key) {
+      return (I18N[settings.lang] && I18N[settings.lang][key]) || I18N.bn[key] || key;
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigateToHome() {
+      if (currentNoteId) {
+        saveCurrentEditorState(false);
+      }
+      currentNoteId = null;
+      document.getElementById('editor-view').classList.add('hidden');
+      document.getElementById('home-view').classList.remove('hidden');
+      renderNotesList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openEditorForNote(noteId) {
+      const note = notes.find(n => n.id === noteId);
+      if (!note) return;
+
+      currentNoteId = note.id;
+      document.getElementById('note-title-input').value = note.title || '';
+      const editor = document.getElementById('note-editor');
+      editor.innerHTML = note.content || '';
+
+      const fSize = note.fontSize || settings.defaultFontSize || '18px';
+      const lHeight = note.lineHeight || '1.7';
+      editor.style.fontSize = fSize;
+      editor.style.lineHeight = lHeight;
+      document.getElementById('editor-font-size').value = fSize;
+      document.getElementById('editor-line-height').value = lHeight;
+      document.getElementById('editor-timestamp').textContent = formatDateTime(note.updatedAt);
+
+      document.getElementById('home-view').classList.add('hidden');
+      document.getElementById('editor-view').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function createNewNote() {
+      const newNote = {
+        id: 'note-' + Date.now(),
+        title: '',
+        content: '',
+        fontSize: settings.defaultFontSize || '18px',
+        lineHeight: '1.7',
+        updatedAt: new Date().toISOString()
+      };
+      notes.unshift(newNote);
+      persistNotes();
+      openEditorForNote(newNote.id);
+      setTimeout(() => document.getElementById('note-title-input').focus(), 80);
+    }
+
+    // ==================== HOME SCREEN RENDERING ====================
+    function renderNotesList() {
+      const grid = document.getElementById('notes-grid');
+      const emptyState = document.getElementById('empty-state');
+      const countEl = document.getElementById('notes-count');
+      const query = (document.getElementById('search-input').value || '').toLowerCase().trim();
+
+      countEl.textContent = notes.length;
+
+      const filtered = notes.filter(note => {
+        const plainBody = stripHtml(note.content || '').toLowerCase();
+        const title = (note.title || '').toLowerCase();
+        return title.includes(query) || plainBody.includes(query);
+      });
+
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.classList.remove('hidden');
+
+      filtered.forEach(note => {
+        const plainSnippet = stripHtml(note.content || '').trim();
+        const displayTitle = (note.title || '').trim() || t('untitledNote');
+        const dateStr = formatDateTime(note.updatedAt);
+
+        const card = document.createElement('div');
+        card.className = 'group bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4';
+
+        card.innerHTML = `
+          <div onclick="openEditorForNote('${note.id}')" class="cursor-pointer space-y-2 flex-1">
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
+              <span>${escapeHtml(dateStr)}</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+              ${escapeHtml(displayTitle)}
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+              ${escapeHtml(plainSnippet || '...')}
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+            <button onclick="openEditorForNote('${note.id}')"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              <span>${t('editBtn')}</span>
+            </button>
+            <button onclick="confirmDeleteNote('${note.id}')"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <span>${t('deleteBtn')}</span>
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // ==================== EDITOR FORMATTING & AUTO-SAVE ====================
+    function execFormat(command, value = null) {
+      document.getElementById('note-editor').focus();
+      document.execCommand(command, false, value);
+      handleEditorInput();
+    }
+
+    function changeTextColor(hexColor) {
+      execFormat('foreColor', hexColor);
+    }
+
+    function changeEditorFontSize(size) {
+      const editor = document.getElementById('note-editor');
+      editor.style.fontSize = size;
+      handleEditorInput();
+    }
+
+    function changeEditorLineHeight(lh) {
+      const editor = document.getElementById('note-editor');
+      editor.style.lineHeight = lh;
+      handleEditorInput();
+    }
+
+    function updateDefaultFontSize(size) {
+      settings.defaultFontSize = size;
+      saveSettings();
+    }
+
+    function handleEditorInput() {
+      const statusBadge = document.getElementById('autosave-status');
+      statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>${t('savingStatus')}</span>`;
+
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => {
+        saveCurrentEditorState(false);
+      }, 450);
+    }
+
+    function saveCurrentEditorState(showNotification = true) {
+      if (!currentNoteId) return;
+      const idx = notes.findIndex(n => n.id === currentNoteId);
+      if (idx === -1) return;
+
+      const titleVal = document.getElementById('note-title-input').value;
+      const editorEl = document.getElementById('note-editor');
+      const nowIso = new Date().toISOString();
+
+      notes[idx] = {
+        ...notes[idx],
+        title: titleVal,
+        content: editorEl.innerHTML,
+        fontSize: editorEl.style.fontSize || settings.defaultFontSize,
+        lineHeight: editorEl.style.lineHeight || '1.7',
+        updatedAt: nowIso
+      };
+
+      // Move recently updated note to top
+      const updatedNote = notes.splice(idx, 1)[0];
+      notes.unshift(updatedNote);
+      persistNotes();
+
+      document.getElementById('editor-timestamp').textContent = formatDateTime(nowIso);
+      const statusBadge = document.getElementById('autosave-status');
+      statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${t('savedStatus')}</span>`;
+
+      if (showNotification) {
+        showToast(t('toastSaved'));
+      }
+    }
+
+    function manualSaveNote() {
+      saveCurrentEditorState(true);
+    }
+
+    function copyAllText() {
+      const title = document.getElementById('note-title-input').value.trim();
+      const bodyText = document.getElementById('note-editor').innerText.trim();
+      const combined = title ? `${title}\n\n${bodyText}` : bodyText;
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = combined;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(t('toastCopied'));
+      } catch (err) {
+        console.error('Copy failed:', err);
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function printCurrentNote() {
+      const title = document.getElementById('note-title-input').value.trim() || t('untitledNote');
+      const contentHtml = document.getElementById('note-editor').innerHTML;
+      const dateStr = document.getElementById('editor-timestamp').textContent || formatDateTime(new Date().toISOString());
+
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = `
+        <h1 style="font-size: 26px; font-weight: bold; margin-bottom: 6px;">${escapeHtml(title)}</h1>
+        <p style="font-size: 12px; color: #555; margin-bottom: 20px;">${escapeHtml(dateStr)}</p>
+        <div style="font-size: 17px; line-height: 1.75;">${contentHtml}</div>
+        <hr style="margin-top: 30px; border: 0; border-top: 1px solid #ccc;" />
+        <p style="font-size: 11px; color: #666; margin-top: 10px;">MY SIMPLE NOTES — আমার লেখা, আমার সংগ্রহ। | Developed by Salman Farshi</p>
+      `;
+      printArea.classList.remove('hidden');
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
+    function confirmClearEditor() {
+      openConfirmDialog(t('confirmClearTitle'), t('confirmClearMsg'), () => {
+        document.getElementById('note-title-input').value = '';
+        document.getElementById('note-editor').innerHTML = '';
+        saveCurrentEditorState(false);
+        showToast(t('toastCleared'));
+      });
+    }
+
+    // ==================== JPG PREVIEW & HIGH-QUALITY DOWNLOAD ====================
+    function openJpgPreviewModal() {
+      saveCurrentEditorState(false);
+
+      const title = document.getElementById('note-title-input').value.trim();
+      const editor = document.getElementById('note-editor');
+      const plainText = editor.innerText.trim();
+
+      if (!title && !plainText) {
+        showToast(t('toastEmptyExport'));
+        return;
+      }
+
+      const displayTitle = title || t('untitledNote');
+      const dateStr = document.getElementById('editor-timestamp').textContent || formatDateTime(new Date().toISOString());
+      const contentHtml = editor.innerHTML;
+      const fontSize = editor.style.fontSize || '18px';
+      const lineHeight = editor.style.lineHeight || '1.7';
+
+      // Populate Live Preview Modal Card
+      document.getElementById('preview-card-title').textContent = displayTitle;
+      document.getElementById('preview-card-date').textContent = dateStr;
+      const previewBody = document.getElementById('preview-card-body');
+      previewBody.innerHTML = contentHtml;
+      previewBody.style.fontSize = fontSize;
+      previewBody.style.lineHeight = lineHeight;
+
+      // Populate Off-Screen High-Res Export Card
+      document.getElementById('export-title').textContent = displayTitle;
+      document.getElementById('export-meta').textContent = dateStr;
+      const exportBody = document.getElementById('export-body');
+      exportBody.innerHTML = contentHtml;
+      // Scale font slightly up for crisp 820px wide export image
+      const numericSize = parseInt(fontSize, 10) || 18;
+      exportBody.style.fontSize = (numericSize + 2) + 'px';
+      exportBody.style.lineHeight = lineHeight;
+
+      setJpgTheme(settings.jpgTheme || 'white');
+      document.getElementById('jpg-modal').classList.remove('hidden');
+    }
+
+    function closeJpgPreviewModal() {
+      document.getElementById('jpg-modal').classList.add('hidden');
+    }
+
+    function setJpgTheme(themeKey) {
+      const palette = JPG_THEMES[themeKey] || JPG_THEMES.white;
+      settings.jpgTheme = themeKey;
+      saveSettings();
+      document.getElementById('settings-jpg-bg').value = themeKey;
+
+      // Apply to Live Preview Card
+      const liveCard = document.getElementById('jpg-live-card');
+      liveCard.style.backgroundColor = palette.bg;
+      liveCard.style.color = palette.text;
+
+      // Apply to Off-screen Export Card
+      const exportBox = document.getElementById('export-render-box');
+      exportBox.style.backgroundColor = palette.bg;
+      exportBox.style.color = palette.text;
+      document.getElementById('export-header-border').style.borderBottomColor = palette.border;
+      document.getElementById('export-footer-border').style.borderTopColor = palette.border;
+    }
+
+    async function executeJpgDownload() {
+      const btn = document.getElementById('confirm-download-jpg-btn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-pulse">Processing JPG...</span>`;
+
+      try {
+        // Ensure web fonts are loaded before rendering canvas for accurate Bengali ligatures
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
+        const exportElement = document.getElementById('export-render-box');
+        const palette = JPG_THEMES[settings.jpgTheme] || JPG_THEMES.white;
+
+        // Render off-screen 820px element with auto height (captures long notes completely)
+        const canvas = await html2canvas(exportElement, {
+          scale: 2, // High-DPI crispness
+          useCORS: true,
+          backgroundColor: palette.bg,
+          logging: false,
+          width: 820,
+          windowWidth: 820
+        });
+
+        const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+
+        // Generate safe filename from Note Title (supports Bengali & English characters)
+        const rawTitle = document.getElementById('note-title-input').value.trim();
+        const safeFilename = sanitizeFilename(rawTitle) + '.jpg';
+
+        const link = document.createElement('a');
+        link.download = safeFilename;
+        link.href = jpgDataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast(t('toastJpgDownloaded'));
+        closeJpgPreviewModal();
+      } catch (error) {
+        console.error('JPG generation error:', error);
+        showToast('Error generating JPG. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    // ==================== DELETE & RESET ACTIONS ====================
+    function confirmDeleteNote(noteId) {
+      openConfirmDialog(t('confirmDeleteTitle'), t('confirmDeleteMsg'), () => {
+        notes = notes.filter(n => n.id !== noteId);
+        persistNotes();
+        renderNotesList();
+        showToast(t('toastDeleted'));
+      });
+    }
+
+    function confirmResetAllData() {
+      closeSettingsModal();
+      openConfirmDialog(t('confirmResetTitle'), t('confirmResetMsg'), () => {
+        localStorage.removeItem(STORAGE_KEY_NOTES);
+        localStorage.removeItem(STORAGE_KEY_SETTINGS);
+        notes = [];
+        renderNotesList();
+        navigateToHome();
+        showToast(t('toastDeleted'));
+      });
+    }
+
+    // ==================== MODALS & TOAST HELPERS ====================
+    function openSettingsModal() {
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    let confirmCallback = null;
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') {
+        confirmCallback();
+      }
+      closeConfirmModal();
+    });
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // ==================== UTILITY FUNCTIONS ====================
+    function formatDateTime(isoString) {
+      try {
+        const d = new Date(isoString);
+        const locale = settings.lang === 'bn' ? 'bn-BD' : 'en-US';
+        return d.toLocaleString(locale, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function stripHtml(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || '';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function sanitizeFilename(name) {
+      if (!name) return 'my-simple-note';
+      // Keep Bengali Unicode range (\u0980-\u09FF), alphanumeric, spaces, hyphens
+      const cleaned = name
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+        .replace(/\s+/g, '-')
+        .slice(0, 60)
+        .replace(/^-+|-+$/g, '');
+      return cleaned || 'my-simple-note';
+    }
+  </script>
+</body>
+</html>
